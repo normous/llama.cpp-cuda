@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      llama_tag:
+        description: 'llama.cpp tag to build (empty = latest release)'
+        required: false
+        type: string
+        default: 'v1.2.0'
 
 jobs:
   check-release:
@@ -26,8 +31,14 @@ jobs:
         id: check
         run: |
           # Get latest release from llama.cpp
-          LATEST_RELEASE=$(curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | jq -r '.tag_name')
-          RELEASE_HASH=$(curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | jq -r '.target_commitish')
+          LATEST_RELEASE="${{ github.event.inputs.llama_tag }}"
+          if [ -z "$LATEST_RELEASE" ]; then
+            LATEST_RELEASE=$(curl -s -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | jq -r '.tag_name')
+          fi
+          RELEASE_HASH=$(git ls-remote https://github.com/ggml-org/llama.cpp "refs/tags/${LATEST_RELEASE}" "refs/tags/${LATEST_RELEASE}^{}" | tail -1 | cut -f1)
+          if [ -z "$RELEASE_HASH" ] || [ "$LATEST_RELEASE" = "null" ]; then
+            echo "Could not resolve llama.cpp tag '$LATEST_RELEASE'"; exit 1
+          fi
           
           echo "Latest llama.cpp release: $LATEST_RELEASE"
           echo "Release hash: $RELEASE_HASH"
