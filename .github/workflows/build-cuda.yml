@@ -149,6 +149,7 @@ jobs:
               cmake -B build -S . \
                 -G Ninja \
                 -DGGML_CUDA=ON \
+                -DGGML_CUDA_NCCL=OFF \
                 -DCMAKE_CUDA_ARCHITECTURES='${{ matrix.architectures }}' \
                 -DCMAKE_BUILD_TYPE=Release \
                 -DBUILD_SHARED_LIBS=ON \
